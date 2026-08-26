@@ -1,0 +1,28 @@
+# Local/standalone run. In binodex the real deployment lives in
+# infra/deploy/compose/feed.yml alongside the other producers — this file is for
+# running the stream on its own against a local NATS.
+services:
+  finage-stream:
+    image: ghcr.io/sneltyn/finage-stream:main
+    build: .
+    restart: unless-stopped
+    stop_grace_period: 15s
+    volumes:
+      - ./pairs.forex.json:/app/pairs.forex.json:ro
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      APP_NAME: ${APP_NAME:-finage-stream}
+      # Both per-account, from the dashboard. The key keeps its SOCKET_KEY prefix.
+      FINAGE_WS_URL: ${FINAGE_WS_URL:?must set FINAGE_WS_URL}
+      FINAGE_SOCKET_KEY: ${FINAGE_SOCKET_KEY:?must set FINAGE_SOCKET_KEY}
+      NATS_SERVERS: ${NATS_SERVERS:-nats://nats:4222}
+      NATS_NAME: ${NATS_NAME:-finage-stream}
+      NATS_USER: ${NATS_USER:-}
+      NATS_PASSWORD: ${NATS_PASSWORD:-}
+      NATS_SUBJECT_FOREX: ${NATS_SUBJECT_FOREX:-prices.forex.finage}
+      NATS_STREAM_NAME: ${NATS_STREAM_NAME:-PRICES}
+      NATS_STREAM_SUBJECTS: ${NATS_STREAM_SUBJECTS:-prices.>}
+      NATS_STREAM_MAX_AGE_MS: ${NATS_STREAM_MAX_AGE_MS:-3600000}
+      NATS_STREAM_REPLICAS: ${NATS_STREAM_REPLICAS:-1}
+    mem_limit: 512m
+    mem_reservation: 128m
